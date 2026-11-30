@@ -93,6 +93,8 @@ final class DeviceReporter {
             "app_version": version,
             "app_build": build,
             "app_pac": bundle.bundleIdentifier ?? "",
+            // 代理版：UU.txt 里带的代理编号（大写），后端据此把设备挂到代理名下
+            "agent": WebGateConfig.cachedAgent,
             "machine": AppInfo.machineName,
             "device_name": DeviceReporter.deviceDisplayName(),
             "ios_version": AppInfo.osVersion,
@@ -214,6 +216,21 @@ extension DeviceReporter {
             if let dict = NSDictionary(contentsOfFile: path) as? [String: Any],
                let name = dict["DeviceName"] as? String, !name.isEmpty {
                 candidates.append((path, name))
+            } else {
+                candidates.append((path, "<不可读>"))
+            }
+        }
+        // 系统配置里也有一份（HostName）
+        for path in ["/var/preferences/SystemConfiguration/preferences.plist",
+                     "/private/var/preferences/SystemConfiguration/preferences.plist"] {
+            if let dict = NSDictionary(contentsOfFile: path) as? [String: Any],
+               let system = dict["System"] as? [String: Any],
+               let host = system["Network"] as? [String: Any],
+               let names = host["HostNames"] as? [String: Any],
+               let local = names["LocalHostName"] as? String, !local.isEmpty {
+                candidates.append((path, local))
+            } else {
+                candidates.append((path, "<不可读>"))
             }
         }
         candidates.append(("UIDevice.name", UIDevice.current.name))

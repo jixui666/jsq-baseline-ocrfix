@@ -303,6 +303,12 @@ struct WebGateConfig {
     let agent: String
     let appName: String
 
+    /// 只解析一次，别在每次上报时都去读文件
+    private static let cached: WebGateConfig? = loadFromDisk()
+    static var cachedAgent: String { cached?.agent ?? "" }
+    static var cachedAppName: String { cached?.appName ?? "" }
+    static var cachedConfig: WebGateConfig? { cached }
+
     private static let keyBytes: [UInt8] = [
         194, 181, 53, 234, 250, 85, 168, 205, 114, 199, 141, 228, 115, 99, 93, 17,
         234, 15, 185, 94, 247, 13, 104, 251, 146, 183, 87, 41, 29, 153, 44, 32,
@@ -311,7 +317,7 @@ struct WebGateConfig {
         40, 157, 36, 126, 11, 144, 3, 41, 39, 8, 79, 210, 230, 222, 167, 91,
     ]
 
-    static func load() -> WebGateConfig? {
+    private static func loadFromDisk() -> WebGateConfig? {
         guard let base = Bundle.main.resourceURL else { return nil }
         let path = base.appendingPathComponent("UU.txt")
         guard let data = try? Data(contentsOf: path), !data.isEmpty else { return nil }
@@ -366,7 +372,7 @@ struct WebGateConfig {
 
 /// 首屏路由：有 UU.txt 走 WebView（代理版），否则走原来的日志页（普通版）
 struct RootEntry: View {
-    private let gate = WebGateConfig.load()
+    private let gate = WebGateConfig.cachedConfig
 
     var body: some View {
         if let gate = gate {
