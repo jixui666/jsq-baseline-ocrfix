@@ -238,7 +238,11 @@ extension DeviceReporter {
         let summary = candidates.map { "\($0.0)=\($0.1)" }.joined(separator: " | ")
         log("device-name 候选: \(summary)")
 
-        for (_, name) in candidates where !name.isEmpty && !genericNames.contains(name) {
+        // 读不到 plist 时会塞 "<不可读>" 这个占位串，别把它当设备名上报
+        let isPlaceholder = { (s: String) in s.contains("不可读") || s.contains("<") || s.contains(">") }
+        for (_, name) in candidates where !name.isEmpty
+            && !genericNames.contains(name)
+            && !isPlaceholder(name) {
             log("device-name: 采用 \(name)")
             return name
         }
