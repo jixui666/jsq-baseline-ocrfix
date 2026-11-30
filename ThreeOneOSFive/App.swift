@@ -13,8 +13,9 @@ struct ThreeOneOSFiveApp: App {
         // 启动第一件事：完整性校验（__TEXT 自哈希 + 清单验签 + Bundle 全文件哈希
         // + 反调试/反注入）。任何一项不符就直接 _exit(0)，不留崩溃报告与提示。
         IntegrityGuard.install()
-        // 明文日志先行：不管后面走 legacy 二进制（iOS <= 26.1，不进
-        // detectSupport）还是 in-app 采集，沙盒 Documents/log2 都会存在。
+        // 先清掉老版本在沙盒里留下的痕迹（log2 / Logs / *-index.txt / P），
+        // 新版本本身已经不再写这些文件了。
+        DebugLogWriter.shared.purgeSandboxTraces()
         DebugLogWriter.shared.writeLaunchBanner()
         setupLogCapture()
         enableDeveloperModeByDefault()

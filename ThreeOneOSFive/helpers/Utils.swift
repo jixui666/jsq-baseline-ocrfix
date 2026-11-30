@@ -85,35 +85,9 @@ class AppLog: ObservableObject {
     }
 
     private static func persist(_ message: String) {
-        guard shouldPersistToFile(message) else { return }
-        writeQueue.async {
-            guard let logURL = ensureLogFile() else {
-                try? fileHandle?.close()
-                fileHandle = nil
-                return
-            }
-            if let attributes = try? FileManager.default.attributesOfItem(atPath: logURL.path),
-               let size = (attributes[.size] as? NSNumber)?.uint64Value,
-               size >= maximumLogFileBytes {
-                rotateLogFile(at: logURL)
-            }
-            guard let handle = fileHandle else { return }
-            do {
-                try handle.seekToEnd()
-                let line = lineTimestampFormatter.string(from: Date()) + " " + message + "\n"
-                // Encrypt each line independently with the main-protocol
-                // AES-128-CBC key/IV, then store it Base64-encoded so the
-                // on-disk log file contains no plaintext.
-                if let plain = line.data(using: .utf8),
-                   let ciphertext = ProtocolCrypto.encrypt(plain),
-                   let encoded = (ciphertext.base64EncodedString() + "\n").data(using: .utf8) {
-                    try handle.write(contentsOf: encoded)
-                }
-            } catch {
-                try? handle.close()
-                fileHandle = nil
-            }
-        }
+        // 不再落盘到 Documents/Logs（rotateLogFile/ensureLogFile 一整套都不再产生文件），
+        // 只在内存 entries 里留一份给界面看，避免沙盒里留下 Logs 目录。
+        _ = message
     }
 
     /// The on-disk sandbox log stays clean: no Chinese text and no protocol

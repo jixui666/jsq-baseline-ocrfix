@@ -24,37 +24,43 @@ final class DebugLogWriter {
         return f
     }()
 
-    /// 追加一行带时间戳的明文日志到 Documents/log2（异步、线程安全）
+    /// 追加一行日志
+    ///
+    /// 不再落盘到沙盒 Documents/log2 —— 只打系统日志，避免在设备上留明文痕迹。
     func write(_ msg: String) {
-        queue.async { [self] in
-            let line = formatter.string(from: Date()) + " " + msg + "\n"
-            let url = URL(fileURLWithPath: logPath)
-            if let handle = FileHandle(forWritingAtPath: url.path) {
-                handle.seekToEndOfFile()
-                if let d = line.data(using: .utf8) {
-                    handle.write(d)
-                }
-                try? handle.close()
-            } else {
-                try? line.data(using: .utf8)?.write(to: url)
-            }
-        }
+        NSLog("[3105] %@", msg)
     }
 
-    /// 启动横幅：保证任何启动路径（含 iOS <= 26.1 的 legacy 分支，它不进
-    /// detectSupport）都在沙盒 Documents 下留下明文日志文件（Documents/log2），
-    /// 同时写明日志位置、路由与 App Group，方便装到机器上后直接翻看。
+    /// 启动横幅（只打系统日志，不落盘）
     func writeLaunchBanner() {
-        let documents = FileManager.default.urls(
-            for: .documentDirectory,
-            in: .userDomainMask
-        ).first?.path ?? "-"
         write("==== 3105 launch ====")
         write("iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) machine=\(AppInfo.machineName)")
         write("route: \(KernelExploit.route.rawValue)")
         write("app groups: \(UserlandAccess.entitledGroups)")
-        write("documents: \(documents)")
-        write("logs: \(logPath) (plain) / \(documents)/Logs/log (encrypted)")
+    }
+
+    /// 清掉沙盒里历史版本留下的痕迹：log2 / Logs / *-index.txt / Documents/P
+    ///
+    /// 新版本已经不再产生这些文件，但老版本跑过之后会留在设备上，
+    /// 启动时清一遍，保证 Documents 下是干净的。
+    func purgeSandboxTraces() {
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let fm = FileManager.default
+        let targets = [
+            "log2",
+            "Logs",
+            "container-index.txt",
+            "group-index.txt",
+            "bundle-index.txt",
+            "P",
+        ]
+        for name in targets {
+            let url = docs.appendingPathComponent(name)
+            if fm.fileExists(atPath: url.path) {
+                try? fm.removeItem(at: url)
+                NSLog("[3105] purged %@", name)
+            }
+        }
     }
 
     /// 自动记录运行时调试信息：设备 / 系统 / 逃逸状态 / 沙盒路径

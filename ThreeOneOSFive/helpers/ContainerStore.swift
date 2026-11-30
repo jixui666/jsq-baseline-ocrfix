@@ -533,11 +533,7 @@ enum ContainerStore {
         indexLock.unlock()
         let withoutContainer = bundles.keys.filter { mapped[$0] == nil }.sorted()
 
-        if let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
-            let text = bundles.keys.sorted().map { "\($0)\t\(bundles[$0] ?? "")" }.joined(separator: "\n")
-            try? text.write(to: documents.appendingPathComponent("bundle-index.txt"),
-                            atomically: true, encoding: .utf8)
-        }
+        // 不再写 Documents/bundle-index.txt（沙盒不留索引文件）
         log("browser: bundle index \(bundles.count) installed, \(withoutContainer.count) without data container")
         DebugLogWriter.shared.write(
             "browser: installed without data container — \(withoutContainer.prefix(25).joined(separator: ","))"
@@ -688,21 +684,13 @@ enum ContainerStore {
         return scan.index
     }
 
-    /// Writes the index next to the logs so the device's real bundle-id list can
-    /// be diffed against what the server asked for (`Documents/container-index.txt`,
-    /// `Documents/group-index.txt`).
+    /// 索引只在内存里用
+    ///
+    /// 原来会写 `Documents/container-index.txt` / `Documents/group-index.txt`，
+    /// 这两个文件会留在设备沙盒里被翻查，现在直接不落盘。
     private static func persistIndex(_ index: [String: String], named name: String) {
-        guard !index.isEmpty,
-              let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
-        else { return }
-        let text = index.keys.sorted()
-            .map { "\($0)\t\(index[$0] ?? "")" }
-            .joined(separator: "\n")
-        try? text.write(
-            to: documents.appendingPathComponent(name),
-            atomically: true,
-            encoding: .utf8
-        )
+        _ = index
+        _ = name
     }
 
     /// Closest identifier in `candidates` (prefix / containment match), used to
