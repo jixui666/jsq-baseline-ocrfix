@@ -55,7 +55,7 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
-            SWIFT_ACTIVE_COMPILATION_CONDITIONS="INTEGRITY_DISABLED" \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="INTEGRITY_DISABLED PINNING_DISABLED" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
